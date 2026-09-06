@@ -8,7 +8,6 @@
 <link rel="manifest" href="data:application/json,{&quot;name&quot;:&quot;KokurikulumTrack&quot;,&quot;short_name&quot;:&quot;KokurikulumTrack&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#0f172a&quot;}">
 <title>KokurikulumTrack &mdash; Sistem Kehadiran</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <style>
 /* ================================================================
    DESIGN SYSTEM
@@ -454,19 +453,11 @@ thead .ck { box-shadow: 3px 0 6px rgba(0,0,0,.18); }
 .bdg { display: inline-block; border-radius: 20px; padding: 2px 8px; font-size: 10px; font-weight: 700; }
 
 /* ================================================================
-   QR MODAL
+   ACTION BUTTONS (shared by modals e.g. Sijil)
    ================================================================ */
-#qr-modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 7000; display: none; align-items: center; justify-content: center; padding: 16px; }
-#qr-modal.open { display: flex; }
-.qr-box { background: var(--white); border-radius: 16px; padding: 24px; width: 100%; max-width: 380px; text-align: center; box-shadow: var(--shadow-lg); }
-.qr-title { font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 4px; }
-.qr-sub { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
-#qr-canvas { margin: 0 auto 16px; display: block; border-radius: var(--r); }
-.qr-session-sel { width: 100%; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--r); font-size: 13px; margin-bottom: 14px; color: var(--navy); }
 .qr-btn { width: 100%; padding: 10px; border: none; border-radius: var(--r); font-weight: 800; font-size: 13px; margin-bottom: 6px; }
 .qr-btn-blue  { background: var(--blue); color: white; }
 .qr-btn-gray  { background: var(--bg); color: var(--slate); border: 1px solid var(--border); }
-.qr-code-info { font-size: 10px; color: var(--light); background: var(--bg); padding: 8px; border-radius: 6px; margin-bottom: 12px; line-height: 1.5; }
 
 /* ================================================================
    SIJIL MODAL
@@ -491,6 +482,20 @@ thead .ck { box-shadow: 3px 0 6px rgba(0,0,0,.18); }
   position: relative; overflow: hidden; margin-bottom: 16px;
 }
 .sijil-preview::before { content: ''; position: absolute; inset: 6px; border: 1px solid rgba(37,99,235,.15); border-radius: 10px; pointer-events: none; }
+.sijil-preview.style-simple { background-image: none; border: 1.5px solid var(--border); }
+.sijil-preview.style-simple::before { display: none; }
+.sijil-preview.style-gold { border: 3px double #d4af37; background-image: none; }
+.sijil-preview.style-gold::before { border-color: rgba(212,175,55,.45); }
+.sijil-preview.style-none { border: none; }
+.sijil-preview.style-none::before { display: none; }
+.sijil-custom { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; margin-bottom: 14px; }
+.sijil-custom-title { font-size: 11px; font-weight: 800; color: var(--slate); margin-bottom: 10px; text-transform: uppercase; letter-spacing: .5px; }
+.sijil-custom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.sijil-custom-grid label { display: block; font-size: 10px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.sijil-custom-grid select, .sijil-custom-grid input[type="text"] { width: 100%; padding: 6px 8px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 12px; }
+.sijil-custom-grid input[type="color"] { width: 100%; height: 30px; padding: 2px; border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer; }
+.sijil-custom-row-full { grid-column: 1 / -1; }
+.sijil-custom-check { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--slate); font-weight: 700; }
 .sijil-top { font-size: 9px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
 .sijil-nama { font-size: 22px; font-weight: 800; color: var(--navy); margin: 6px 0; }
 .sijil-unit { font-size: 13px; color: var(--slate); margin-bottom: 12px; }
@@ -681,7 +686,7 @@ thead .ck { box-shadow: 3px 0 6px rgba(0,0,0,.18); }
         <div>
           <div style="font-size:12px;font-weight:800;color:white;margin-bottom:10px">Tambah Pengguna Baru</div>
           <div class="f-group"><label class="f-lbl">Nama Pengguna</label><input class="f-inp" id="nu-name" placeholder="cth: guru_ali"></div>
-          <div class="f-group"><label class="f-lbl">Kata Laluan</label><input class="f-inp" id="nu-pw" type="password" placeholder="min. 4 aksara"></div>
+          <div class="a-note" style="margin:2px 0 6px;font-size:10px;color:var(--light)">Kata laluan akan dijana secara automatik (random) — anda akan diberi kata laluan itu selepas tambah, untuk diserahkan kepada pengguna.</div>
           <div class="f-group"><label class="f-lbl">Peranan</label>
             <select class="f-inp" id="nu-role"><option value="guru">Guru &mdash; akses rekod sahaja</option><option value="admin">Admin &mdash; akses penuh</option></select>
           </div>
@@ -723,25 +728,10 @@ thead .ck { box-shadow: 3px 0 6px rgba(0,0,0,.18); }
         <div class="f-msg" id="msg-school"></div>
         <div class="danger-zone">
           <div class="danger-title">Zon Bahaya</div>
-          <button onclick="if(confirm('Log keluar semua pengguna?')){AUTH.session=null;saveAUTH();doLogout();}" style="border:1px solid #7f1d1d;background:none;color:#fca5a5;border-radius:6px;font-size:11px;padding:6px 14px">Log Keluar Semua</button>
+          <button onclick="if(confirm('Log keluar dari akaun ini?')){doLogout();}" style="border:1px solid #7f1d1d;background:none;color:#fca5a5;border-radius:6px;font-size:11px;padding:6px 14px">Log Keluar</button>
         </div>
       </div>
     </div>
-  </div>
-</div>
-
-<!-- ================================================================
-     QR CHECK-IN MODAL
-     ================================================================ -->
-<div id="qr-modal">
-  <div class="qr-box">
-    <div class="qr-title" id="qr-unit-name">QR Check-In</div>
-    <div class="qr-sub">Pelajar imbas kod ini untuk rekod kehadiran automatik</div>
-    <select class="qr-session-sel" id="qr-sess-sel" onchange="renderQR()"></select>
-    <canvas id="qr-canvas"></canvas>
-    <div class="qr-code-info" id="qr-info">Pilih sesi di atas kemudian tunjukkan kod QR ini kepada pelajar</div>
-    <button class="qr-btn qr-btn-blue" onclick="printQR()">&#128424; Cetak QR</button>
-    <button class="qr-btn qr-btn-gray" onclick="closeQR()" style="margin-top:6px">Tutup</button>
   </div>
 </div>
 
@@ -762,28 +752,53 @@ thead .ck { box-shadow: 3px 0 6px rgba(0,0,0,.18); }
       </div>
       <div id="sijil-list-wrap"></div>
       <div id="sijil-preview-wrap" style="display:none">
+        <div class="sijil-custom">
+          <div class="sijil-custom-title">&#127912; Sesuaikan Reka Bentuk Sijil</div>
+          <div class="sijil-custom-grid">
+            <div>
+              <label>Fon</label>
+              <select id="sijil-font-sel" onchange="reRenderSijil()">
+                <option value="'Segoe UI',sans-serif">Moden (Segoe UI)</option>
+                <option value="Georgia,serif">Klasik (Georgia)</option>
+                <option value="'Times New Roman',Times,serif">Formal (Times)</option>
+                <option value="'Trebuchet MS',sans-serif">Kemas (Trebuchet)</option>
+                <option value="'Brush Script MT',cursive">Elegan (Tulisan Tangan)</option>
+                <option value="'Courier New',monospace">Rasmi (Courier)</option>
+              </select>
+            </div>
+            <div>
+              <label>Gaya Sempadan</label>
+              <select id="sijil-border-sel" onchange="reRenderSijil()">
+                <option value="classic">Klasik (bergaris ganda)</option>
+                <option value="simple">Ringkas</option>
+                <option value="gold">Emas Mewah</option>
+                <option value="none">Tiada Sempadan</option>
+              </select>
+            </div>
+            <div>
+              <label>Warna Aksen</label>
+              <input type="color" id="sijil-accent-inp" value="#2563eb" onchange="reRenderSijil()">
+            </div>
+            <div>
+              <label class="sijil-custom-check" style="margin-top:8px">
+                <input type="checkbox" id="sijil-emoji-chk" checked onchange="reRenderSijil()"> Papar emoji &#127881;
+              </label>
+            </div>
+            <div class="sijil-custom-row-full">
+              <label>Tajuk Sijil</label>
+              <input type="text" id="sijil-title-inp" value="Sijil Penghargaan Kehadiran" onchange="reRenderSijil()">
+            </div>
+            <div class="sijil-custom-row-full">
+              <label>Label Tandatangan</label>
+              <input type="text" id="sijil-sign-inp" value="Guru Besar / Pengetua" onchange="reRenderSijil()">
+            </div>
+          </div>
+        </div>
         <div class="sijil-preview" id="sijil-preview-content"></div>
         <button class="qr-btn qr-btn-blue" onclick="printSijil()">&#128424; Cetak Sijil</button>
       </div>
     </div>
   </div>
-</div>
-
-<!-- ================================================================
-     QR CHECK-IN SCAN PAGE (hidden page, shown via URL hash or button)
-     ================================================================ -->
-<div id="qr-scan-page" style="display:none;position:fixed;inset:0;background:var(--navy);z-index:8500;flex-direction:column;align-items:center;justify-content:center;padding:20px">
-  <div style="text-align:center;margin-bottom:24px">
-    <div style="font-size:20px;font-weight:800;color:white;margin-bottom:4px">Check-In QR</div>
-    <div style="font-size:12px;color:var(--light)" id="qr-scan-info">Masukkan kod kehadiran</div>
-  </div>
-  <div style="background:var(--navy2);border:1px solid var(--navy3);border-radius:16px;padding:24px;width:100%;max-width:360px">
-    <div class="f-grp"><label class="f-lbl">Nama Pelajar</label><input class="f-inp" id="qr-scan-nama" placeholder="Nama anda"></div>
-    <div class="f-grp"><label class="f-lbl">Kod Sesi</label><input class="f-inp" id="qr-scan-code" placeholder="Masukkan kod" onkeydown="if(event.key==='Enter')doQRCheckin()"></div>
-    <button class="auth-btn" onclick="doQRCheckin()">&#10003; Daftar Kehadiran</button>
-    <div id="qr-scan-msg" style="margin-top:10px;font-size:12px;text-align:center;min-height:18px"></div>
-  </div>
-  <button onclick="document.getElementById('qr-scan-page').style.display='none'" style="margin-top:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:8px;color:rgba(255,255,255,.6);padding:8px 18px;font-size:12px">Tutup</button>
 </div>
 
 <!-- ================================================================
@@ -935,7 +950,6 @@ thead .ck { box-shadow: 3px 0 6px rgba(0,0,0,.18); }
             <button class="tb-btn tb-btn-blue"  onclick="exportAll()"><span>&#128203;</span><span>Export Semua</span></button>
           </div>
           <div class="tb-group">
-            <button class="tb-btn tb-btn-teal"   onclick="openQR()"><span>&#9641;</span><span>QR Check-In</span></button>
             <button class="tb-btn tb-btn-purple" onclick="openSijil()"><span>&#127881;</span><span>Sijil</span></button>
             <div class="tb-divider"></div>
             <button class="tb-btn tb-btn-amber" id="hl-btn" onclick="toggleHighlight()"><span>&#9888;</span><span>Ponteng</span></button>
@@ -1016,6 +1030,22 @@ thead .ck { box-shadow: 3px 0 6px rgba(0,0,0,.18); }
 </div><!-- /app -->
 
 <script>
+// ══════════════════════════════════════════════
+// SUPABASE CONFIG + TENANT (SEKOLAH)
+// ══════════════════════════════════════════════
+var SB_URL = 'https://aowzftmdriukxbltjtpm.supabase.co';
+var SB_ANON_KEY = 'PASTE_ANON_KEY_DI_SINI'; // <-- ganti dengan anon key projek Supabase
+var SB_FN_ADMIN = SB_URL + '/functions/v1/kokum-admin';
+
+var urlParams = new URLSearchParams(window.location.search);
+var KOD_SEKOLAH = (urlParams.get('t') || '').trim().toUpperCase();
+
+function sbMakeEmail(username, kodSekolah){
+  var u = (username||'').trim().toLowerCase().replace(/[^a-z0-9_.]/g,'');
+  var k = (kodSekolah||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+  return u + '.' + k + '@cikgukita.internal';
+}
+var KOKUM_LOGO = null; // guna dlm printUnit(), diisi dari data jsonb pengguna
 // ============================================================
 // CONSTANTS
 // ============================================================
@@ -1033,64 +1063,99 @@ var MEN    = ['Tingkatan Peralihan','Tingkatan 1','Tingkatan 2','Tingkatan 3','T
 var REN    = ['Tadika 1','Tadika 2','Tahun 1','Tahun 2','Tahun 3','Tahun 4','Tahun 5','Tahun 6'];
 
 // ============================================================
-// AUTH
+// AUTH (Supabase Auth + RLS — isolation sebenar)
 // ============================================================
-var AKEY = 'kokum_auth_v3';
-var AUTH = null;
-var CU   = null;
+var KK_SKEY = 'kokum_sess_v2_' + (KOD_SEKOLAH||'nokod');
+var KK_SESS = null;
+var CU = null;
 
-function loadAUTH(){ try{ return JSON.parse(localStorage.getItem(AKEY)); }catch(e){ return null; } }
-function saveAUTH(){ localStorage.setItem(AKEY, JSON.stringify(AUTH)); }
+function loadKKSess(){ try{ return JSON.parse(localStorage.getItem(KK_SKEY)); }catch(e){ return null; } }
+function saveKKSess(){ localStorage.setItem(KK_SKEY, JSON.stringify(KK_SESS)); }
+function clearKKSess(){ localStorage.removeItem(KK_SKEY); }
 
-function bootAuth(){
-  AUTH = loadAUTH();
-  if(!AUTH){ AUTH = {users:[{username:'admin',password:'admin123',role:'admin'}], session:null, logo:null, schoolName:'SMK Contoh Jaya'}; saveAUTH(); }
-  // Restore logo
-  if(AUTH.logo){ applyLogoSrc(AUTH.logo); }
-  if(AUTH.schoolName){ document.getElementById('school-inp').value = AUTH.schoolName; document.getElementById('auth-school-name').textContent = AUTH.schoolName; }
-  if(AUTH.session){
-    var u = AUTH.users.find(function(x){ return x.username===AUTH.session.username; });
-    if(u){ CU=u; loginOK(); return; }
+async function sbFetch(path, opts){
+  opts = opts || {};
+  var headers = Object.assign({'apikey': SB_ANON_KEY,'Content-Type':'application/json'}, opts.headers||{});
+  headers['Authorization'] = 'Bearer ' + ((KK_SESS&&KK_SESS.access_token) ? KK_SESS.access_token : SB_ANON_KEY);
+  return fetch(SB_URL + path, Object.assign({}, opts, {headers:headers}));
+}
+
+async function kkRefreshToken(){
+  if(!KK_SESS||!KK_SESS.refresh_token) return false;
+  var res = await sbFetch('/auth/v1/token?grant_type=refresh_token', {method:'POST', body: JSON.stringify({refresh_token:KK_SESS.refresh_token})});
+  if(!res.ok) return false;
+  var d = await res.json();
+  KK_SESS = {access_token:d.access_token, refresh_token:d.refresh_token, user_id:d.user.id};
+  saveKKSess();
+  return true;
+}
+
+async function kkFetchProfile(){
+  try{
+    var res = await sbFetch('/rest/v1/kokum_data?select=username,role,kod_sekolah,must_change_password&user_id=eq.'+KK_SESS.user_id, {method:'GET'});
+    if(!res.ok) return false;
+    var rows = await res.json();
+    if(!rows.length) return false;
+    CU = rows[0];
+    return true;
+  }catch(e){ return false; }
+}
+
+async function bootAuth(){
+  if(!KOD_SEKOLAH){
+    document.getElementById('auth-screen').classList.remove('gone');
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('auth-err').textContent='URL tiada kod sekolah (?t=KODSEKOLAH). Hubungi admin.';
+    return;
   }
+  KK_SESS = loadKKSess();
+  if(KK_SESS && KK_SESS.access_token){
+    if(await kkFetchProfile()){ loginOK(); return; }
+    if(await kkRefreshToken() && await kkFetchProfile()){ loginOK(); return; }
+  }
+  clearKKSess(); KK_SESS=null; CU=null;
   document.getElementById('auth-screen').classList.remove('gone');
   document.getElementById('auth-screen').style.display = 'flex';
 }
 
-function doLogin(){
+async function doLogin(){
   var u=document.getElementById('auth-user').value.trim();
   var p=document.getElementById('auth-pass').value;
   var err=document.getElementById('auth-err');
   err.textContent='';
+  if(!KOD_SEKOLAH){ err.textContent='URL tiada kod sekolah (?t=KODSEKOLAH).'; return; }
   if(!u||!p){ err.textContent='Sila isi semua maklumat.'; return; }
-  var found=AUTH.users.find(function(x){ return x.username===u&&x.password===p; });
-  if(!found){ err.textContent='Nama pengguna atau kata laluan tidak sah.'; return; }
-  CU=found; AUTH.session={username:u}; saveAUTH();
-  document.getElementById('auth-pass').value='';
-  loginOK();
+  var email = sbMakeEmail(u, KOD_SEKOLAH);
+  try{
+    var res = await sbFetch('/auth/v1/token?grant_type=password', {method:'POST', body: JSON.stringify({email:email,password:p})});
+    if(!res.ok){ err.textContent='Nama pengguna atau kata laluan tidak sah.'; return; }
+    var d = await res.json();
+    KK_SESS = {access_token:d.access_token, refresh_token:d.refresh_token, user_id:d.user.id};
+    saveKKSess();
+    if(!await kkFetchProfile()){ err.textContent='Akaun wujud tapi profil tidak dijumpai. Hubungi admin.'; return; }
+    document.getElementById('auth-pass').value='';
+    loginOK();
+  }catch(e){ err.textContent='Ralat sambungan. Cuba lagi.'; }
 }
 
 function loginOK(){
   document.getElementById('auth-screen').classList.add('gone');
   document.getElementById('auth-screen').style.display = 'none';
-  // Per-user data key — each user sees only their own data
-  DKEY = 'kokum_data_v3_' + CU.username;
+  if(CU.must_change_password){ kkForcePwScreen(); return; }
   S.units = []; S.activeUnit = null;
-  renderUserBar(); loadAppData(); renderSB();
-  showPage('dash');
-  toast('Selamat datang, ' + CU.username + '!', 'green');
+  renderUserBar();
+  loadAppData().then(function(){ renderSB(); showPage('dash'); toast('Selamat datang, ' + CU.username + '!', 'green'); });
 }
 
 function doLogout(){
-  // Clear all in-memory data before logout — next user cannot see
   S.units=[]; S.activeUnit=null; S.currentPage='dash';
-  CU=null; AUTH.session=null; saveAUTH();
+  CU=null; KK_SESS=null; clearKKSess(); KOKUM_LOGO=null;
   document.getElementById('auth-screen').style.display = 'flex';
   document.getElementById('auth-screen').classList.remove('gone');
   document.getElementById('auth-err').textContent='';
   document.getElementById('auth-user').value='';
   document.getElementById('auth-pass').value='';
   closeAdmin();
-  // Reset UI
   renderSB();
   document.getElementById('dash-content').innerHTML='<div style="text-align:center;padding:40px;color:var(--light);font-size:13px">Log masuk dan tambah unit untuk melihat dashboard</div>';
 }
@@ -1100,13 +1165,38 @@ function renderUserBar(){
   var bar=document.getElementById('user-bar');
   var roleIcon=CU.role==='admin'?'&#128081;':'&#128100;';
   var roleLabel=CU.role==='admin'?'<span style="font-size:8px;background:rgba(251,191,36,.2);color:#fbbf24;border-radius:10px;padding:1px 6px;font-weight:800;border:1px solid rgba(251,191,36,.3)">ADMIN</span>':'<span style="font-size:8px;background:rgba(148,163,184,.15);color:var(--light);border-radius:10px;padding:1px 6px;font-weight:800;border:1px solid rgba(148,163,184,.2)">GURU</span>';
-  bar.innerHTML='<span class="u-name">'+roleIcon+' '+CU.username+'</span>'+roleLabel
+  bar.innerHTML='<span class="u-name">'+roleIcon+' '+CU.username+' &middot; '+KOD_SEKOLAH+'</span>'+roleLabel
     +(CU.role==='admin'?'<button class="u-adm-btn" onclick="openAdmin()">&#9881; Admin</button>':'')
     +'<button class="u-out-btn" onclick="doLogout()">Keluar</button>';
 }
 
+// ── First-login: paksa tukar pasword random ──
+function kkForcePwScreen(){
+  var scr=document.getElementById('auth-screen');
+  scr.classList.remove('gone'); scr.style.display='flex';
+  var card = scr.querySelector('.auth-card') || scr;
+  card.innerHTML =
+    '<div class="auth-card-title">Set Kata Laluan Baru</div>'+
+    '<div class="a-note" style="margin-bottom:10px">Ini kali pertama anda log masuk. Sila tetapkan kata laluan baru anda sendiri.</div>'+
+    '<div class="a-grp"><label class="a-lbl">Kata Laluan Baru</label><input class="a-inp" id="fpw-new" type="password" placeholder="min. 6 aksara"></div>'+
+    '<div class="a-grp"><label class="a-lbl">Sahkan Kata Laluan</label><input class="a-inp" id="fpw-conf" type="password"></div>'+
+    '<button class="a-btn" onclick="kkForcePwSubmit()">Simpan &amp; Teruskan &rarr;</button>'+
+    '<div class="a-err" id="fpw-err"></div>';
+}
+async function kkForcePwSubmit(){
+  var nw=document.getElementById('fpw-new').value;
+  var cf=document.getElementById('fpw-conf').value;
+  var err=document.getElementById('fpw-err');
+  if(nw.length<6){err.textContent='Min. 6 aksara.';return;}
+  if(nw!==cf){err.textContent='Tidak sepadan.';return;}
+  var res = await sbFetch('/auth/v1/user', {method:'PUT', body: JSON.stringify({password:nw})});
+  if(!res.ok){err.textContent='Gagal tukar kata laluan. Cuba lagi.';return;}
+  await sbFetch('/rest/v1/kokum_data?user_id=eq.'+KK_SESS.user_id, {method:'PATCH', headers:{'Prefer':'return=minimal'}, body: JSON.stringify({must_change_password:false})});
+  location.reload();
+}
+
 // ============================================================
-// ADMIN
+// ADMIN (Edge Function kokum-admin — service role di server)
 // ============================================================
 function openAdmin(){
   if(!CU||CU.role!=='admin') return;
@@ -1124,40 +1214,62 @@ function admTab(tab,btn){
   document.querySelectorAll('.adm-tab').forEach(function(b){ b.classList.remove('on'); });
   btn.classList.add('on');
 }
-function renderUserList(){
-  var el=document.getElementById('user-list'); el.innerHTML='';
-  AUTH.users.forEach(function(u,i){
-    var r=document.createElement('div'); r.className='adm-row';
-    r.innerHTML='<span class="adm-row-name">'+u.username+'</span>'
-      +'<span class="badge '+(u.role==='admin'?'badge-admin':'badge-guru')+'">'+(u.role==='admin'?'Admin':'Guru')+'</span>'
-      +(u.username==='admin'?'<span style="font-size:9px;color:var(--navy3)">Dilindungi</span>':'<button class="adm-del" onclick="delUser('+i+')">Buang</button>');
-    el.appendChild(r);
+async function admFn(action, payload){
+  var res = await fetch(SB_FN_ADMIN, {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+KK_SESS.access_token,'apikey':SB_ANON_KEY},
+    body: JSON.stringify(Object.assign({action:action}, payload||{}))
   });
+  var d = await res.json();
+  if(!res.ok) throw new Error(d.error||'Ralat pelayan');
+  return d;
 }
-function addUser(){
-  var n=document.getElementById('nu-name').value.trim(), p=document.getElementById('nu-pw').value, r=document.getElementById('nu-role').value;
+async function renderUserList(){
+  var el=document.getElementById('user-list'); el.innerHTML='Memuatkan...';
+  try{
+    var d = await admFn('list_users');
+    el.innerHTML='';
+    d.users.forEach(function(u){
+      var r=document.createElement('div'); r.className='adm-row';
+      r.innerHTML='<span class="adm-row-name">'+u.username+'</span>'
+        +'<span class="badge '+(u.role==='admin'?'badge-admin':'badge-guru')+'">'+(u.role==='admin'?'Admin':'Guru')+'</span>'
+        +(u.must_change_password?'<span style="font-size:9px;color:#f59e0b">Belum set pasword</span>':'')
+        +(u.username===CU.username?'<span style="font-size:9px;color:var(--navy3)">Anda</span>'
+          :'<button class="adm-del" onclick="delUser(\''+u.username+'\')">Buang</button>');
+      el.appendChild(r);
+    });
+  }catch(e){ el.innerHTML='<span class="f-bad">Gagal muat senarai: '+e.message+'</span>'; }
+}
+async function addUser(){
+  var n=document.getElementById('nu-name').value.trim(), r=document.getElementById('nu-role').value;
   var m=document.getElementById('msg-user');
   if(!n){ m.innerHTML='<span class="f-bad">Nama diperlukan.</span>'; return; }
-  if(p.length<4){ m.innerHTML='<span class="f-bad">Min. 4 aksara.</span>'; return; }
-  if(AUTH.users.find(function(u){ return u.username===n; })){ m.innerHTML='<span class="f-bad">Nama sudah wujud.</span>'; return; }
-  AUTH.users.push({username:n,password:p,role:r}); saveAUTH(); renderUserList();
-  document.getElementById('nu-name').value=''; document.getElementById('nu-pw').value='';
-  m.innerHTML='<span class="f-ok">&#10003; "'+n+'" ditambah.</span>';
-  setTimeout(function(){ m.textContent=''; },3000);
+  m.innerHTML='Mencipta akaun...';
+  try{
+    var d = await admFn('create_user', {username:n, role:r});
+    document.getElementById('nu-name').value='';
+    m.innerHTML='<span class="f-ok">&#10003; Akaun "'+d.username+'" dicipta.<br>'+
+      'Kata laluan sementara: <b style="user-select:all">'+d.password+'</b><br>'+
+      '(Beri kepada pengguna — mereka akan diminta tukar pasword kali pertama log masuk)</span>';
+    renderUserList();
+  }catch(e){ m.innerHTML='<span class="f-bad">'+e.message+'</span>'; }
 }
-function delUser(i){
-  var u=AUTH.users[i]; if(!u||u.username==='admin') return;
-  if(!confirm('Padam pengguna "'+u.username+'"?')) return;
-  AUTH.users.splice(i,1); saveAUTH(); renderUserList();
+async function delUser(username){
+  if(!confirm('Padam pengguna "'+username+'"?')) return;
+  try{ await admFn('delete_user',{username:username}); renderUserList(); }
+  catch(e){ alert('Gagal padam: '+e.message); }
 }
-function changePw(){
+async function changePw(){
   var cur=document.getElementById('pw-cur').value, nw=document.getElementById('pw-new').value, cf=document.getElementById('pw-conf').value;
   var m=document.getElementById('msg-pw');
-  if(CU.password!==cur){ m.innerHTML='<span class="f-bad">Kata laluan semasa salah.</span>'; return; }
-  if(nw.length<4){ m.innerHTML='<span class="f-bad">Min. 4 aksara.</span>'; return; }
+  if(!cur){ m.innerHTML='<span class="f-bad">Isi kata laluan semasa.</span>'; return; }
+  if(nw.length<6){ m.innerHTML='<span class="f-bad">Min. 6 aksara.</span>'; return; }
   if(nw!==cf){ m.innerHTML='<span class="f-bad">Tidak sepadan.</span>'; return; }
-  var idx=AUTH.users.findIndex(function(u){ return u.username===CU.username; });
-  if(idx>=0){ AUTH.users[idx].password=nw; CU.password=nw; saveAUTH(); }
+  var email = sbMakeEmail(CU.username, KOD_SEKOLAH);
+  var verify = await sbFetch('/auth/v1/token?grant_type=password', {method:'POST', body: JSON.stringify({email:email,password:cur})});
+  if(!verify.ok){ m.innerHTML='<span class="f-bad">Kata laluan semasa salah.</span>'; return; }
+  var res = await sbFetch('/auth/v1/user', {method:'PUT', body: JSON.stringify({password:nw})});
+  if(!res.ok){ m.innerHTML='<span class="f-bad">Gagal tukar.</span>'; return; }
   m.innerHTML='<span class="f-ok">&#10003; Berjaya ditukar.</span>';
   ['pw-cur','pw-new','pw-conf'].forEach(function(id){ document.getElementById(id).value=''; });
   setTimeout(function(){ m.textContent=''; },3000);
@@ -1166,9 +1278,9 @@ function saveSchool(){
   var n=document.getElementById('sc-name').value.trim();
   var y=document.getElementById('sc-year').value;
   var l=document.getElementById('sc-level').value;
-  if(n){ document.getElementById('school-inp').value=n; AUTH.schoolName=n; }
+  if(n){ document.getElementById('school-inp').value=n; }
   if(y) document.getElementById('tahun-inp').value=y;
-  setLevel(l); updateSub(); saveAUTH();
+  setLevel(l); updateSub(); scheduleSave();
   var m=document.getElementById('msg-school');
   m.innerHTML='<span class="f-ok">&#10003; Disimpan.</span>';
   setTimeout(function(){ m.textContent=''; },3000);
@@ -1176,15 +1288,16 @@ function saveSchool(){
 
 // ============================================================
 // LOGO HANDLING
+// NOTA: logo & nama sekolah kini disimpan dalam data peribadi
+// setiap pengguna (bukan dikongsi automatik antara guru dalam
+// sekolah sama). Kalau nak logo dikongsi automatik untuk semua
+// guru dalam 1 sekolah, beritahu Rabe — perlu jadual tambahan.
 // ============================================================
 function applyLogoSrc(src){
-  // App topbar
   var img=document.getElementById('logo-img'), svg=document.getElementById('logo-svg');
   if(img&&svg){ img.src=src; img.style.display='block'; svg.style.display='none'; }
-  // Auth screen
   var ai=document.getElementById('auth-logo-img'), as=document.getElementById('auth-logo-box').querySelector('svg');
   if(ai&&as){ ai.src=src; ai.style.display='block'; as.style.display='none'; }
-  // Admin
   var rm=document.getElementById('rm-logo-btn-adm'); if(rm) rm.style.display='inline-block';
 }
 function handleLogo(inp){ handleLogoFile(inp.files[0]); }
@@ -1194,14 +1307,14 @@ function handleLogoFile(f){
   if(!f) return;
   var r=new FileReader();
   r.onload=function(e){
-    AUTH.logo=e.target.result; saveAUTH();
+    KOKUM_LOGO=e.target.result; scheduleSave();
     applyLogoSrc(e.target.result);
     toast('Logo dikemaskini','green');
   };
   r.readAsDataURL(f);
 }
 function removeLogo(){
-  AUTH.logo=null; saveAUTH();
+  KOKUM_LOGO=null; scheduleSave();
   var img=document.getElementById('logo-img'), svg=document.getElementById('logo-svg');
   if(img){ img.style.display='none'; img.src=''; }
   if(svg) svg.style.display='block';
@@ -1264,32 +1377,42 @@ function toast(msg, type){
 }
 
 // ============================================================
-// STORAGE
+// STORAGE (Supabase REST, bukan localStorage)
 // ============================================================
-var DKEY='kokum_data_v3'; // overridden per user in loginOK
 var _saveTimer=null;
 
-function saveData(){
+async function saveData(){
+  if(!CU||!KK_SESS) return;
   try {
-    localStorage.setItem(DKEY, JSON.stringify({
+    var payload = {
       units:S.units, level:S.level, activeMonth:S.activeMonth,
       schoolName:document.getElementById('school-inp').value,
-      tahun:document.getElementById('tahun-inp').value
-    }));
+      tahun:document.getElementById('tahun-inp').value,
+      logo:KOKUM_LOGO
+    };
+    var res = await sbFetch('/rest/v1/kokum_data?user_id=eq.'+KK_SESS.user_id, {
+      method:'PATCH', headers:{'Prefer':'return=minimal'},
+      body: JSON.stringify({data:payload})
+    });
+    if(!res.ok) throw new Error('save failed');
     var ind=document.getElementById('save-ind');
     if(ind){ ind.style.opacity='1'; setTimeout(function(){ ind.style.opacity='0'; },2000); }
     toast('Data tersimpan','green');
   } catch(e){ toast('Simpan gagal!','red'); }
 }
-function loadAppData(){
+async function loadAppData(){
   try {
-    var raw=localStorage.getItem(DKEY); if(!raw) return false;
-    var d=JSON.parse(raw);
+    var res = await sbFetch('/rest/v1/kokum_data?select=data&user_id=eq.'+KK_SESS.user_id, {method:'GET'});
+    if(!res.ok) return false;
+    var rows = await res.json();
+    if(!rows.length || !rows[0].data || !Object.keys(rows[0].data).length) return false;
+    var d = rows[0].data;
     if(d.units&&d.units.length) S.units=d.units;
     if(d.level){ S.level=d.level; document.getElementById('btn-m').classList.toggle('on',d.level==='menengah'); document.getElementById('btn-r').classList.toggle('on',d.level==='rendah'); }
     if(d.activeMonth!==undefined) S.activeMonth=d.activeMonth;
-    if(d.schoolName) document.getElementById('school-inp').value=d.schoolName;
+    if(d.schoolName){ document.getElementById('school-inp').value=d.schoolName; document.getElementById('auth-school-name').textContent=d.schoolName; }
     if(d.tahun){ document.getElementById('tahun-inp').value=d.tahun; updateSub(); }
+    if(d.logo){ KOKUM_LOGO=d.logo; applyLogoSrc(d.logo); }
     return S.units.length>0;
   } catch(e){ return false; }
 }
@@ -1873,67 +1996,6 @@ function statCard(cls,num,label,sub){
 function unitRate(u){ var h=0,tot=0; u.students.forEach(function(st){ u.sessions.forEach(function(s){ var c=(u.att[s.id]||{})[st.id]||''; if(c){tot++;if(c==='H')h++;} }); }); return{h:h,tot:tot,rate:tot?pct(h,tot):0}; }
 
 // ============================================================
-// QR CHECK-IN
-// ============================================================
-var _qrUnit = null;
-function openQR(){
-  var u=aU(); if(!u){ toast('Pilih unit dahulu','red'); return; }
-  _qrUnit=u;
-  document.getElementById('qr-unit-name').textContent='QR Check-In: '+(u.nama||'Unit');
-  var sel=document.getElementById('qr-sess-sel'); sel.innerHTML='<option value="">-- Pilih Sesi --</option>';
-  u.sessions.forEach(function(s,i){ var o=document.createElement('option'); o.value=s.id; var d=s.tarikh?new Date(s.tarikh+'T00:00:00'):null; o.textContent=(i+1)+'. '+(d&&!isNaN(d)?d.toLocaleDateString('ms-MY'):'Tarikh tidak ditetapkan')+(s.catatan?' ('+s.catatan+')':''); sel.appendChild(o); });
-  document.getElementById('qr-modal').classList.add('open');
-  renderQR();
-}
-function closeQR(){ document.getElementById('qr-modal').classList.remove('open'); }
-function renderQR(){
-  var sessId=document.getElementById('qr-sess-sel').value;
-  var canvas=document.getElementById('qr-canvas');
-  if(!sessId||!_qrUnit){ canvas.width=0; canvas.height=0; return; }
-  var code='KOKUM|'+_qrUnit.id+'|'+sessId+'|'+document.getElementById('school-inp').value;
-  var info=document.getElementById('qr-info');
-  if(info) info.textContent='Kod sesi: '+sessId.slice(-6)+' | Unit: '+(_qrUnit.nama||'');
-  try {
-    QRCode.toCanvas(canvas, code, {width:200,margin:2,color:{dark:'#0f172a',light:'#ffffff'}}, function(err){ if(err) console.error(err); });
-  } catch(e){ if(info) info.textContent='QR library tidak dimuatkan'; }
-}
-function printQR(){
-  var canvas=document.getElementById('qr-canvas');
-  if(!canvas||!canvas.width){ toast('Jana QR dahulu','red'); return; }
-  var win=window.open('','_blank');
-  win.document.write('<!DOCTYPE html><html><head><title>QR Check-In</title><style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;background:#f1f5f9;padding:20px}</style></head><body>'
-    +'<h2 style="font-size:18px;margin-bottom:8px">'+(_qrUnit?(_qrUnit.nama||'Unit'):'')+'</h2>'
-    +'<p style="color:#64748b;margin-bottom:16px;font-size:12px">Imbas kod QR ini untuk daftar kehadiran</p>'
-    +'<img src="'+canvas.toDataURL()+'" style="border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.15)">'
-    +'<button onclick="window.print()" style="margin-top:20px;background:#1e293b;color:white;border:none;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px">Cetak</button>'
-    +'</body></html>');
-  win.document.close();
-}
-
-// QR Scan/Checkin
-function doQRCheckin(){
-  var nama=document.getElementById('qr-scan-nama').value.trim();
-  var code=document.getElementById('qr-scan-code').value.trim();
-  var msg=document.getElementById('qr-scan-msg');
-  if(!nama){ msg.style.color='#fca5a5'; msg.textContent='Sila masukkan nama.'; return; }
-  if(!code){ msg.style.color='#fca5a5'; msg.textContent='Sila masukkan kod sesi.'; return; }
-  // Parse QR code
-  var parts=code.split('|');
-  if(parts.length<3||parts[0]!=='KOKUM'){ msg.style.color='#fca5a5'; msg.textContent='Kod tidak sah.'; return; }
-  var unitId=parts[1], sessId=parts[2];
-  var u=gU(unitId); if(!u){ msg.style.color='#fca5a5'; msg.textContent='Unit tidak dijumpai.'; return; }
-  var st=u.students.find(function(s){ return s.nama.toLowerCase()===nama.toLowerCase(); });
-  if(!st){ msg.style.color='#fca5a5'; msg.textContent='Pelajar "'+nama+'" tidak dijumpai dalam unit ini.'; return; }
-  if(!u.att[sessId]) u.att[sessId]={};
-  u.att[sessId][st.id]='H';
-  scheduleSave();
-  msg.style.color='#86efac'; msg.textContent='&#10003; '+nama+' - Kehadiran direkodkan!';
-  document.getElementById('qr-scan-code').value='';
-  document.getElementById('qr-scan-nama').value='';
-  setTimeout(function(){ msg.textContent=''; },3000);
-}
-
-// ============================================================
 // SIJIL
 // ============================================================
 var _sijilSelected = null;
@@ -1972,32 +2034,81 @@ function previewSijil(stId){
   var h=0,tot=0;
   u.sessions.forEach(function(s){ var c=(u.att[s.id]||{})[st.id]||''; if(c){tot++;if(c==='H')h++;} });
   var rate=tot?pct(h,tot):0;
-  _sijilSelected={st:st,u:u,rate:rate,h:h,tot:tot};
+  var ut=UT[u.typeId];
+  _sijilSelected={st:st,u:u,rate:rate,h:h,tot:tot,ut:ut};
+  // Default the accent color picker to this unit's theme color on first pick
+  document.getElementById('sijil-accent-inp').value = ut.color && ut.color[0]==='#' ? ut.color : '#2563eb';
+  renderSijilPreview();
+  document.getElementById('sijil-preview-wrap').style.display='block';
+  document.getElementById('sijil-preview-content').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+// Re-draws the preview using current customization panel values, without
+// changing which student/unit is selected. Called whenever a design control changes.
+function reRenderSijil(){
+  if(!_sijilSelected) return;
+  renderSijilPreview();
+}
+function renderSijilPreview(){
+  var sel=_sijilSelected; if(!sel) return;
+  var st=sel.st, u=sel.u, rate=sel.rate, h=sel.h, tot=sel.tot;
   var school=document.getElementById('school-inp').value||'Nama Sekolah';
   var tahun=document.getElementById('tahun-inp').value||new Date().getFullYear();
-  var ut=UT[u.typeId];
+  var font=document.getElementById('sijil-font-sel').value;
+  var borderStyle=document.getElementById('sijil-border-sel').value;
+  var accent=document.getElementById('sijil-accent-inp').value||'#2563eb';
+  var showEmoji=document.getElementById('sijil-emoji-chk').checked;
+  var title=document.getElementById('sijil-title-inp').value.trim()||'Sijil Penghargaan Kehadiran';
+  var signLabel=document.getElementById('sijil-sign-inp').value.trim()||'Guru Besar / Pengetua';
+
   var preview=document.getElementById('sijil-preview-content');
+  preview.className='sijil-preview'+(borderStyle!=='classic'?(' style-'+borderStyle):'');
+  preview.style.fontFamily=font;
   preview.innerHTML=
-    '<div class="sijil-top">Sijil Penghargaan Kehadiran</div>'
+    '<div class="sijil-top">'+title+'</div>'
     +'<div style="font-size:11px;color:var(--muted);margin-bottom:8px">'+school+' &middot; Tahun '+tahun+'</div>'
-    +'<div style="font-size:30px;margin-bottom:8px">&#127881;</div>'
+    +(showEmoji?'<div style="font-size:30px;margin-bottom:8px">&#127881;</div>':'')
     +'<div class="sijil-nama">'+st.nama+'</div>'
-    +'<div class="sijil-unit"><span style="background:'+ut.light+';color:'+ut.color+';padding:3px 12px;border-radius:12px;font-size:12px;font-weight:700">'+ut.label+' &mdash; '+(u.nama||'')+'</span></div>'
-    +'<div class="sijil-pct-big" style="color:'+ut.color+'">'+rate+'%</div>'
+    +'<div class="sijil-unit"><span style="background:'+accent+'22;color:'+accent+';padding:3px 12px;border-radius:12px;font-size:12px;font-weight:700">'+sel.ut.label+' &mdash; '+(u.nama||'')+'</span></div>'
+    +'<div class="sijil-pct-big" style="color:'+accent+'">'+rate+'%</div>'
     +'<div style="font-size:13px;color:var(--slate);margin-bottom:8px">Kadar Kehadiran ('+h+'/'+tot+' sesi)</div>'
-    +'<div style="font-size:11px;color:var(--muted)">Guru Incaj: '+(u.guruIncaj||'---')+'</div>'
+    +'<div style="font-size:11px;color:var(--muted);margin-bottom:16px">Guru Incaj: '+(u.guruIncaj||'---')+'</div>'
+    +'<div style="font-size:11px;color:var(--slate);border-top:1px solid var(--border);padding-top:8px;margin-top:8px;display:inline-block;min-width:60%">'+signLabel+'</div>'
     +'<div class="sijil-footer">Dijana pada: '+new Date().toLocaleDateString('ms-MY')+'</div>';
-  document.getElementById('sijil-preview-wrap').style.display='block';
-  preview.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function printSijil(){
   if(!_sijilSelected){ toast('Pilih pelajar dahulu','red'); return; }
-  var c=document.getElementById('sijil-preview-content');
+  var el=document.getElementById('sijil-preview-content');
+  var borderStyle=document.getElementById('sijil-border-sel').value;
+  var font=el.style.fontFamily||"'Segoe UI',sans-serif";
+  var borderCSS = {
+    classic: 'border:2px solid #e2e8f0;background-image:repeating-linear-gradient(45deg,rgba(37,99,235,.02) 0,rgba(37,99,235,.02) 2px,transparent 2px,transparent 10px);',
+    simple:  'border:1.5px solid #e2e8f0;',
+    gold:    'border:3px double #d4af37;',
+    none:    'border:none;'
+  }[borderStyle] || '';
+  var innerBorderCSS = (borderStyle==='classic')
+    ? '.box::before{content:"";position:absolute;inset:8px;border:1px solid rgba(37,99,235,.15);border-radius:10px}'
+    : (borderStyle==='gold')
+      ? '.box::before{content:"";position:absolute;inset:8px;border:1px solid rgba(212,175,55,.45);border-radius:10px}'
+      : '';
   var win=window.open('','_blank');
-  win.document.write('<!DOCTYPE html><html><head><title>Sijil Kehadiran</title><style>*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",sans-serif}body{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f1f5f9;padding:20px}.box{border:2px solid #e2e8f0;border-radius:12px;padding:40px;text-align:center;background:white;background-image:repeating-linear-gradient(45deg,rgba(37,99,235,.02) 0,rgba(37,99,235,.02) 2px,transparent 2px,transparent 10px);max-width:500px;width:100%;position:relative}.box::before{content:"";position:absolute;inset:8px;border:1px solid rgba(37,99,235,.15);border-radius:10px}.no-print{margin-bottom:16px}@media print{.no-print{display:none}}</style></head><body>'
+  win.document.write('<!DOCTYPE html><html><head><title>Sijil Kehadiran</title><style>*{box-sizing:border-box;margin:0;padding:0;font-family:'+font+'}body{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f1f5f9;padding:20px}.box{'+borderCSS+'border-radius:12px;padding:40px;text-align:center;background:white;max-width:500px;width:100%;position:relative}'+innerBorderCSS+'.no-print{margin-bottom:16px}@media print{.no-print{display:none}}</style></head><body>'
     +'<div><div class="no-print" style="display:flex;justify-content:center;gap:10px;margin-bottom:16px"><button onclick="window.print()" style="background:#1e293b;color:white;border:none;border-radius:8px;padding:9px 20px;cursor:pointer;font-weight:700">Cetak</button><button onclick="window.close()" style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:9px 16px;cursor:pointer">Tutup</button></div>'
-    +'<div class="box">'+c.innerHTML+'</div></div>'
-    +'</body></html>');
+    +'<div class="box">'+el.innerHTML+'</div></div>'
+    +'<script>
+// ── KEEP-ALIVE — pastikan Supabase tidak tidur ──────────────
+(function(){
+  var _kaUrl = typeof SUPA_URL !== 'undefined' ? SUPA_URL : (typeof SB_URL !== 'undefined' ? SB_URL : '');
+  var _kaKey = typeof SUPA_KEY !== 'undefined' ? SUPA_KEY : (typeof SB_KEY !== 'undefined' ? SB_KEY : '');
+  if (!_kaUrl || !_kaKey) return;
+  if (window._ekKaTimer) clearInterval(window._ekKaTimer);
+  window._ekKaTimer = setInterval(function(){
+    fetch(_kaUrl+'/rest/v1/', {headers:{'apikey':_kaKey,'Authorization':'Bearer '+_kaKey}}).catch(function(){});
+  }, 4*60*1000);
+  console.log('EduKit keep-alive started');
+})();
+</script>
+</body></html>');
   win.document.close();
 }
 
@@ -2050,7 +2161,7 @@ function printUnit(){
   var ut=UT[u.typeId], ms=u.sessions, sorted=sortSt(u);
   var school=document.getElementById('school-inp').value||'Nama Sekolah';
   var tahun=document.getElementById('tahun-inp').value||new Date().getFullYear();
-  var logo=AUTH&&AUTH.logo?'<img src="'+AUTH.logo+'" style="height:48px;object-fit:contain;margin-bottom:8px">':'';
+  var logo=KOKUM_LOGO?'<img src="'+KOKUM_LOGO+'" style="height:48px;object-fit:contain;margin-bottom:8px">':'';
   var totalH=sorted.reduce(function(s,st){ return s+ms.filter(function(ss){ return (u.att[ss.id]||{})[st.id]==='H'; }).length; },0);
   var totalTH=sorted.reduce(function(s,st){ return s+ms.filter(function(ss){ return (u.att[ss.id]||{})[st.id]==='TH'; }).length; },0);
   var totalRec=sorted.reduce(function(s,st){ return s+ms.filter(function(ss){ return (u.att[ss.id]||{})[st.id]; }).length; },0);
